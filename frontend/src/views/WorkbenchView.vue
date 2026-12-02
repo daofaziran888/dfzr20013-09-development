@@ -15,6 +15,8 @@
       </div>
     </header>
 
+    <SeatingDesk v-if="meta.key === 'guest_list' || meta.key === 'catering'" :mode="meta.key" />
+
     <div class="stat-row">
       <article v-for="item in stats" :key="item.label" class="stat-card">
         <span class="stat-label">{{ item.label }}</span>
@@ -104,6 +106,7 @@ import {
   runAction as applyAction,
 } from '@/api/backend-service'
 import type { EntryRow } from '@/data/types'
+import SeatingDesk from '@/components/SeatingDesk.vue'
 
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)

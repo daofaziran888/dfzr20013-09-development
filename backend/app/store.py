@@ -8,6 +8,11 @@ from pathlib import Path
 import sqlite3
 
 from app.seed import SEED_ROWS
+from app.flow_seed import build_seat_flow
+
+# 家庭候补落桌流程的整聚合存在同一个模块键下，由 SeatingFlowService 做整包事务读写。
+FLOW_MODULE = "seat_flow"
+INTERNAL_MODULES = {FLOW_MODULE}
 
 
 class Store:
@@ -25,6 +30,10 @@ class Store:
                     (name, json.dumps(rows, ensure_ascii=False))
                     for name, rows in SEED_ROWS.items()
                 ],
+            )
+            db.execute(
+                "INSERT OR IGNORE INTO modules VALUES (?,?)",
+                (FLOW_MODULE, json.dumps([build_seat_flow()], ensure_ascii=False)),
             )
 
     def connect(self):
@@ -69,8 +78,10 @@ class Store:
     def overview(self):
         with closing(self.connect()) as db:
             modules = []
+            placeholders = ",".join("?" for _ in INTERNAL_MODULES)
             for key, encoded in db.execute(
-                "SELECT name, records FROM modules ORDER BY name"
+                f"SELECT name, records FROM modules WHERE name NOT IN ({placeholders}) ORDER BY name",
+                tuple(INTERNAL_MODULES),
             ):
                 rows = json.loads(encoded)
                 modules.append(
